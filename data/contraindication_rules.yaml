@@ -1,0 +1,764 @@
+# 术前安全约束求解预警系统 - 手术禁忌知识库
+# 基于 ASA 指南和国内《麻醉质量控制标准》
+#
+# 规则结构说明：
+#   id: 唯一标识符（格式：类别-序号）
+#   name: 规则名称
+#   description: 规则描述
+#   category: 规则类别（asa_class/cardiac/coagulation/respiratory/renal/metabolic/general）
+#   applicable_surgery_types: 适用手术类型列表（空列表表示全部适用）
+#   severity: 严重程度（critical/warning）
+#   urgency: 适用手术紧迫性（择期/限期/急诊，全部用"all"）
+#   conditions: 触发条件（AND/OR 组合）
+#     - type: condition type（lab/text/composite）
+#       field: 检验指标名
+#       operator: 比较运算符（lt/gt/le/ge/eq/contains/not_contains）
+#       value: 阈值
+#       unit: 单位（可选）
+#       severity: 该条件的严重程度
+#   suggested_action: 建议措施
+#   references: 参考依据
+#   tags: 标签（用于搜索和分类）
+
+version: "1.0"
+last_updated: "2026-04-09"
+
+# ============================================================
+# 第一部分：ASA 分级相关禁忌
+# ============================================================
+# ASA I: 正常健康人
+# ASA II: 轻度系统性疾病
+# ASA III: 重度系统性疾病但功能代偿
+# ASA IV: 重度系统性疾病且功能失代偿
+# ASA V: 濒死状态，不手术无法存活
+# ASA VI: 脑死亡，器官捐献者
+
+contraindications:
+
+  # ----- ASA III 及以上高风险 -----
+
+  - id: "ASA-001"
+    name: "ASA IV级以上患者择期手术高风险"
+    description: "ASA IV级（重度系统性疾病且功能失代偿）及以上的患者进行择期手术时，麻醉风险显著增加，需充分评估并取得知情同意"
+    category: "asa_class"
+    applicable_surgery_types: ["择期"]
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "OR"
+        conditions:
+          - type: "lab"
+            field: "ASA_class"
+            operator: "ge"
+            value: 4
+            severity: "critical"
+    suggested_action: "建议重新评估手术指征和麻醉方案，必要时请多学科会诊（MDT），取得患者及家属充分知情同意"
+    references: "ASA Physical Status Classification System; 《麻醉质量控制标准》"
+    tags: ["asa", "高风险", "择期手术"]
+
+  - id: "ASA-002"
+    name: "ASA III级患者长时间手术风险"
+    description: "ASA III级患者进行长时间手术（>3小时）时，围术期并发症风险增加"
+    category: "asa_class"
+    applicable_surgery_types: []
+    severity: "warning"
+    urgency: ["all"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "ASA_class"
+            operator: "eq"
+            value: 3
+            severity: "warning"
+          - type: "lab"
+            field: "surgery_duration"
+            operator: "gt"
+            value: 180
+            unit: "分钟"
+            severity: "warning"
+    suggested_action: "建议加强术中监测，必要时请内科会诊，优化麻醉方案"
+    references: "《麻醉质量控制标准》；中华医学会麻醉学分会指南"
+    tags: ["asa", "长时间手术", "监测"]
+
+  # ----- 急性心肌梗死相关 -----
+
+  - id: "ASA-003"
+    name: "急性心肌梗死1月内禁择期手术"
+    description: "急性心肌梗死（AMI）发病1个月内进行择期手术，围术期再发心肌梗死风险极高（>30%）"
+    category: "cardiac"
+    applicable_surgery_types: ["择期"]
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "text"
+            field: "ECG_conclusion"
+            operator: "contains"
+            value: "急性心肌梗死"
+            severity: "critical"
+          - type: "text"
+            field: "ECG_conclusion"
+            operator: "not_contains"
+            value: "陈旧性"
+            severity: "critical"
+    suggested_action: "立即停止择期手术，请心内科会诊，评估冠脉血运重建必要性和时机，优先治疗心肌梗死"
+    references: "ACC/AHA 围术期心血管评估指南；ESC 心脏疾病患者非心脏手术指南"
+    tags: ["心肌梗死", "心电图", "择期手术", "极高危"]
+
+  - id: "ASA-004"
+    name: "不稳定心绞痛择期手术高风险"
+    description: "不稳定性心绞痛患者进行择期手术时，围术期心脏事件风险显著增加"
+    category: "cardiac"
+    applicable_surgery_types: ["择期"]
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "text"
+        field: "ECG_conclusion"
+        operator: "contains"
+        value: "不稳定型心绞痛"
+        severity: "critical"
+    suggested_action: "建议先行冠脉评估和治疗，择期手术前请心内科会诊，必要时行冠脉血运重建"
+    references: "ACC/AHA 围术期心血管评估指南"
+    tags: ["心绞痛", "心脏风险", "择期手术"]
+
+  # ----- 血红蛋白/贫血相关 -----
+
+  - id: "HEM-001"
+    name: "重度贫血（Hb<7g/dL）限期手术需输血评估"
+    description: "血红蛋白<7g/dL时，组织氧供严重不足，限期手术前需评估输血需求"
+    category: "cardiac"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["限期", "择期"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "Hb"
+            operator: "lt"
+            value: 7
+            unit: "g/dL"
+            severity: "critical"
+          - type: "composite"
+            logic: "OR"
+            conditions:
+              - type: "lab"
+                field: "surgery_urgency"
+                operator: "eq"
+                value: "限期"
+                severity: "warning"
+              - type: "lab"
+                field: "surgery_urgency"
+                operator: "eq"
+                value: "择期"
+                severity: "warning"
+    suggested_action: "请输血科会诊，评估输血指征，必要时术前输血纠正；如无法输血需充分知情同意"
+    references: "《临床输血技术规范》；ASA 输血指南"
+    tags: ["血红蛋白", "贫血", "输血", "限期手术"]
+
+  - id: "HEM-002"
+    name: "中度贫血（Hb 7-10g/dL）高风险手术需关注"
+    description: "Hb 7-10g/dL时合并高风险手术（心脏、神经外科等），围术期不良事件风险增加"
+    category: "cardiac"
+    applicable_surgery_types: ["心脏手术", "神经外科手术", "大血管手术"]
+    severity: "warning"
+    urgency: ["all"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "Hb"
+            operator: "ge"
+            value: 7
+            severity: "warning"
+          - type: "lab"
+            field: "Hb"
+            operator: "lt"
+            value: 10
+            unit: "g/dL"
+            severity: "warning"
+    suggested_action: "建议优化术前Hb水平，请血液科或输血科评估；如可能尽量减少术中出血"
+    references: "《麻醉质量控制标准》；ASA 输血指南"
+    tags: ["血红蛋白", "贫血", "高风险手术"]
+
+  # ----- 凝血功能相关 -----
+
+  - id: "COAG-001"
+    name: "PT显著延长（>25s）椎管内麻醉禁忌"
+    description: "PT>25秒时，椎管内麻醉（硬膜外、腰麻）出血风险极高，严禁实施"
+    category: "coagulation"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["all"]
+    conditions:
+      - type: "lab"
+        field: "PT"
+        operator: "gt"
+        value: 25
+        unit: "s"
+        severity: "critical"
+    suggested_action: "禁止行椎管内麻醉，改用全身麻醉；请血液科会诊查明原因，评估凝血功能"
+    references: "《麻醉质量控制标准》；ASRA 区域麻醉指南"
+    tags: ["凝血功能", "PT", "椎管内麻醉", "禁忌"]
+
+  - id: "COAG-002"
+    name: "APTT显著延长（>60s）椎管内麻醉禁忌"
+    description: "APTT>60秒时，椎管内麻醉出血风险极高，严禁实施"
+    category: "coagulation"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["all"]
+    conditions:
+      - type: "lab"
+        field: "APTT"
+        operator: "gt"
+        value: 60
+        unit: "s"
+        severity: "critical"
+    suggested_action: "禁止行椎管内麻醉，改用全身麻醉；请血液科会诊查明原因"
+    references: "《麻醉质量控制标准》；ASRA 区域麻醉指南"
+    tags: ["凝血功能", "APTT", "椎管内麻醉", "禁忌"]
+
+  - id: "COAG-003"
+    name: "血小板显著减少（<50×10⁹/L）椎管内麻醉禁忌"
+    description: "PLT<50×10⁹/L时，椎管内麻醉出血及血肿风险极高，严禁实施"
+    category: "coagulation"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["all"]
+    conditions:
+      - type: "lab"
+        field: "PLT"
+        operator: "lt"
+        value: 50
+        unit: "×10⁹/L"
+        severity: "critical"
+    suggested_action: "禁止行椎管内麻醉；请血液科会诊，评估ITP/MPD等血液病可能；必要时输血小板"
+    references: "《麻醉质量控制标准》；ASRA 区域麻醉指南"
+    tags: ["血小板", "PLT", "椎管内麻醉", "禁忌"]
+
+  - id: "COAG-004"
+    name: "血小板中度减少（50-100×10⁹/L）区域麻醉谨慎"
+    description: "PLT 50-100×10⁹/L时，区域麻醉需谨慎评估，权衡出血风险与麻醉获益"
+    category: "coagulation"
+    applicable_surgery_types: []
+    severity: "warning"
+    urgency: ["all"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "PLT"
+            operator: "ge"
+            value: 50
+            severity: "warning"
+          - type: "lab"
+            field: "PLT"
+            operator: "lt"
+            value: 100
+            unit: "×10⁹/L"
+            severity: "warning"
+    suggested_action: "如行区域麻醉，建议超声引导下操作，术后严密监测神经系统体征；优先考虑全身麻醉"
+    references: "ASRA 区域麻醉指南"
+    tags: ["血小板", "PLT", "区域麻醉", "谨慎"]
+
+  - id: "COAG-005"
+    name: "纤维蛋白原显著降低（<1.5g/L）出血风险高"
+    description: "FBG<1.5g/L时，凝血功能障碍，术中术后出血风险显著增加"
+    category: "coagulation"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["all"]
+    conditions:
+      - type: "lab"
+        field: "FBG"
+        operator: "lt"
+        value: 1.5
+        unit: "g/L"
+        severity: "critical"
+    suggested_action: "请血液科会诊，必要时输注冷沉淀或纤维蛋白原；术中备足血液制品"
+    references: "《临床输血技术规范》"
+    tags: ["纤维蛋白原", "FBG", "出血风险"]
+
+  # ----- 血糖相关 -----
+
+  - id: "GLUC-001"
+    name: "严重高血糖（>250mg/dL）需内分泌会诊"
+    description: "血糖>250mg/dL（13.9mmol/L）提示血糖控制不佳，择期手术应延期"
+    category: "metabolic"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "GLU"
+            operator: "gt"
+            value: 13.9
+            unit: "mmol/L"
+            severity: "critical"
+          - type: "lab"
+            field: "surgery_urgency"
+            operator: "eq"
+            value: "择期"
+            severity: "warning"
+    suggested_action: "延期择期手术，请内分泌科调整血糖方案；急诊手术需充分知情同意，加强血糖监测"
+    references: "《围术期血糖管理专家共识》；ADA 糖尿病诊疗标准"
+    tags: ["血糖", "高血糖", "糖尿病", "择期手术"]
+
+  - id: "GLUC-002"
+    name: "空腹高血糖（>126mg/dL）提示糖尿病未控制"
+    description: "空腹血糖>126mg/dL（7.0mmol/L）提示糖尿病控制不佳，择期手术前需评估"
+    category: "metabolic"
+    applicable_surgery_types: []
+    severity: "warning"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "GLU"
+            operator: "gt"
+            value: 7.0
+            unit: "mmol/L"
+            severity: "warning"
+          - type: "lab"
+            field: "surgery_urgency"
+            operator: "eq"
+            value: "择期"
+            severity: "warning"
+    suggested_action: "建议术前完善糖化血红蛋白（HbA1c）检测，请内分泌科会诊评估"
+    references: "《围术期血糖管理专家共识》"
+    tags: ["血糖", "糖尿病", "空腹血糖"]
+
+  - id: "GLUC-003"
+    name: "低血糖（<3.9mmol/L）麻醉期间风险"
+    description: "血糖<3.9mmol/L时，围术期低血糖事件风险增加，严重可导致脑损伤"
+    category: "metabolic"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["all"]
+    conditions:
+      - type: "lab"
+        field: "GLU"
+        operator: "lt"
+        value: 3.9
+        unit: "mmol/L"
+        severity: "critical"
+    suggested_action: "术前纠正低血糖，复查血糖正常后再行手术；术中持续血糖监测"
+    references: "《围术期血糖管理专家共识》"
+    tags: ["血糖", "低血糖", "麻醉风险"]
+
+  # ----- 肾功能相关 -----
+
+  - id: "RENL-001"
+    name: "重度肾功能不全（Cr>450μmol/L）麻醉风险高"
+    description: "血肌酐>450μmol/L提示重度肾功能不全，麻醉药物代谢延迟，围术期并发症风险显著增加"
+    category: "renal"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "Cr"
+            operator: "gt"
+            value: 450
+            unit: "μmol/L"
+            severity: "critical"
+          - type: "lab"
+            field: "surgery_urgency"
+            operator: "eq"
+            value: "择期"
+            severity: "warning"
+    suggested_action: "建议先行肾脏病诊治，评估透析需求；如必须手术，请肾内科会诊，优化麻醉方案"
+    references: "《麻醉质量控制标准》；KDIGO 慢性肾脏病指南"
+    tags: ["肾功能", "肌酐", "肾衰竭", "高风险"]
+
+  - id: "RENL-002"
+    name: "中度肾功能不全（Cr 133-450μmol/L）需优化方案"
+    description: "血肌酐133-450μmol/L提示中度肾功能不全，部分麻醉药物使用需调整剂量"
+    category: "renal"
+    applicable_surgery_types: []
+    severity: "warning"
+    urgency: ["all"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "Cr"
+            operator: "ge"
+            value: 133
+            severity: "warning"
+          - type: "lab"
+            field: "Cr"
+            operator: "lt"
+            value: 450
+            unit: "μmol/L"
+            severity: "warning"
+    suggested_action: "请肾内科会诊，优化麻醉方案，避免或减量使用经肾排泄的药物，加强肾功能监测"
+    references: "《麻醉质量控制标准》；KDIGO 慢性肾脏病指南"
+    tags: ["肾功能", "肌酐", "肾功能不全"]
+
+  - id: "RENL-003"
+    name: "严重酸中毒（pH<7.2）麻醉禁忌"
+    description: "严重代谢性酸中毒（pH<7.2）时，心肌收缩力下降，围术期循环衰竭风险极高"
+    category: "renal"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "lab"
+        field: "BE"
+        operator: "lt"
+        value: -10
+        unit: "mmol/L"
+        severity: "critical"
+    suggested_action: "纠正酸中毒后再行择期手术；急诊手术需充分液体复苏和碳酸氢钠纠正"
+    references: "《麻醉质量控制标准》"
+    tags: ["酸中毒", "代谢性酸中毒", "麻醉风险"]
+
+  # ----- 呼吸功能相关 -----
+
+  - id: "RESP-001"
+    name: "胸片提示肺部感染择期手术暂缓"
+    description: "胸片显示肺部感染时，择期手术会增加术后肺部并发症风险，建议感染控制后再手术"
+    category: "respiratory"
+    applicable_surgery_types: ["择期"]
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "text"
+        field: "Chest_Xray_conclusion"
+        operator: "contains"
+        value: "肺部感染"
+        severity: "critical"
+    suggested_action: "暂缓择期手术，请呼吸科会诊抗感染治疗，复查胸片后再评估手术时机"
+    references: "《麻醉质量控制标准》；围术期肺部并发症预防指南"
+    tags: ["胸片", "肺部感染", "择期手术", "肺部并发症"]
+
+  - id: "RESP-002"
+    name: "胸片提示肺部占位需进一步评估"
+    description: "胸片提示肺部占位性病变时，需排除恶性肿瘤后再行择期手术"
+    category: "respiratory"
+    applicable_surgery_types: ["择期"]
+    severity: "warning"
+    urgency: ["择期"]
+    conditions:
+      - type: "text"
+        field: "Chest_Xray_conclusion"
+        operator: "contains"
+        value: "占位"
+        severity: "warning"
+    suggested_action: "建议先行肺部CT和肿瘤标志物检查，请胸外科会诊评估"
+    references: "《麻醉质量控制标准》"
+    tags: ["胸片", "肺部占位", "肿瘤筛查"]
+
+  - id: "RESP-003"
+    name: "胸片提示肺水肿提示心功能不全"
+    description: "胸片显示肺水肿提示心功能不全，麻醉和手术风险显著增加"
+    category: "respiratory"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "text"
+        field: "Chest_Xray_conclusion"
+        operator: "contains"
+        value: "肺水肿"
+        severity: "critical"
+    suggested_action: "暂缓择期手术，请心内科会诊，优化心功能后再评估；必要时行强心利尿治疗"
+    references: "《麻醉质量控制标准》；ACC/AHA 心力衰竭指南"
+    tags: ["胸片", "肺水肿", "心功能不全"]
+
+  - id: "RESP-004"
+    name: "胸片提示气胸择期手术高风险"
+    description: "胸片显示气胸时，择期手术围术期呼吸衰竭风险增加"
+    category: "respiratory"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "text"
+        field: "Chest_Xray_conclusion"
+        operator: "contains"
+        value: "气胸"
+        severity: "critical"
+    suggested_action: "请胸外科会诊，先行胸腔闭式引流处理气胸；充分知情同意后再行手术"
+    references: "《麻醉质量控制标准》"
+    tags: ["胸片", "气胸", "高风险"]
+
+  # ----- 电解质紊乱 -----
+
+  - id: "ELEC-001"
+    name: "严重高钾血症（K>6.0mmol/L）心律失常风险"
+    description: "血钾>6.0mmol/L时，心肌兴奋性改变，麻醉期间心律失常风险显著增加"
+    category: "metabolic"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["all"]
+    conditions:
+      - type: "lab"
+        field: "K"
+        operator: "gt"
+        value: 6.0
+        unit: "mmol/L"
+        severity: "critical"
+    suggested_action: "立即纠正高钾血症（胰岛素+葡萄糖、钙剂、利尿剂、血液净化）；急症手术需充分知情同意"
+    references: "《麻醉质量控制标准》；高钾血症诊疗指南"
+    tags: ["电解质", "高钾血症", "心律失常"]
+
+  - id: "ELEC-002"
+    name: "高钾血症（K>5.5mmol/L）需关注"
+    description: "血钾>5.5mmol/L时，麻醉期间需加强心电监测，必要时纠正"
+    category: "metabolic"
+    applicable_surgery_types: []
+    severity: "warning"
+    urgency: ["all"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "K"
+            operator: "gt"
+            value: 5.5
+            severity: "warning"
+          - type: "lab"
+            field: "K"
+            operator: "le"
+            value: 6.0
+            severity: "warning"
+    suggested_action: "加强心电监测，评估肾功能，必要时请肾内科会诊；避免使用琥珀酰胆碱"
+    references: "《麻醉质量控制标准》"
+    tags: ["电解质", "高钾血症", "监测"]
+
+  - id: "ELEC-003"
+    name: "低钾血症（K<3.0mmol/L）麻醉风险"
+    description: "血钾<3.0mmol/L时，心肌应激性增加，麻醉期间心律失常和循环不稳定风险增加"
+    category: "metabolic"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["all"]
+    conditions:
+      - type: "lab"
+        field: "K"
+        operator: "lt"
+        value: 3.0
+        unit: "mmol/L"
+        severity: "critical"
+    suggested_action: "术前纠正低钾血症，补钾至>3.5mmol/L；术中持续心电监测"
+    references: "《麻醉质量控制标准》；低钾血症诊疗指南"
+    tags: ["电解质", "低钾血症", "心律失常"]
+
+  - id: "ELEC-004"
+    name: "低钠血症（Na<120mmol/L）神经系统风险"
+    description: "血钠<120mmol/L时，围术期中枢神经系统并发症风险增加"
+    category: "metabolic"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "Na"
+            operator: "lt"
+            value: 120
+            unit: "mmol/L"
+            severity: "critical"
+          - type: "lab"
+            field: "surgery_urgency"
+            operator: "eq"
+            value: "择期"
+            severity: "warning"
+    suggested_action: "暂缓择期手术，请内分泌科纠正低钠血症；评估是否为SIADH/肾上腺皮质功能减退"
+    references: "《麻醉质量控制标准》；低钠血症诊疗指南"
+    tags: ["电解质", "低钠血症", "神经系统"]
+
+  # ----- 肝功能相关 -----
+
+  - id: "HEPA-001"
+    name: "严重肝功能不全（ALT/AST>200U/L）麻醉风险高"
+    description: "转氨酶>200U/L提示严重肝功能损害，麻醉药物代谢和合成功能受损"
+    category: "general"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "OR"
+        conditions:
+          - type: "lab"
+            field: "ALT"
+            operator: "gt"
+            value: 200
+            unit: "U/L"
+            severity: "critical"
+          - type: "lab"
+            field: "AST"
+            operator: "gt"
+            value: 200
+            unit: "U/L"
+            severity: "critical"
+    suggested_action: "暂缓择期手术，请消化内科/感染科会诊评估肝功能；必要时行保肝治疗"
+    references: "《麻醉质量控制标准》；肝脏手术麻醉指南"
+    tags: ["肝功能", "转氨酶", "肝功能不全"]
+
+  - id: "HEPA-002"
+    name: "严重低蛋白血症（Alb<25g/L）术后并发症风险"
+    description: "白蛋白<25g/L时，伤口愈合延迟，围术期并发症风险增加"
+    category: "general"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["all"]
+    conditions:
+      - type: "lab"
+        field: "Alb"
+        operator: "lt"
+        value: 25
+        unit: "g/L"
+        severity: "critical"
+    suggested_action: "请营养科支持治疗，必要时输注白蛋白；加强伤口护理"
+    references: "《麻醉质量控制标准》；围术期营养支持指南"
+    tags: ["低蛋白血症", "白蛋白", "营养", "伤口愈合"]
+
+  - id: "HEPA-003"
+    name: "严重高胆红素血症（TBiL>51μmol/L）择期手术风险"
+    description: "总胆红素>51μmol/L（3mg/dL）提示肝胆系统疾病，择期手术风险增加"
+    category: "general"
+    applicable_surgery_types: []
+    severity: "warning"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "TBiL"
+            operator: "gt"
+            value: 51
+            unit: "μmol/L"
+            severity: "warning"
+          - type: "lab"
+            field: "surgery_urgency"
+            operator: "eq"
+            value: "择期"
+            severity: "warning"
+    suggested_action: "请消化内科/肝胆外科会诊，评估黄疸原因，必要时先行减黄治疗"
+    references: "《麻醉质量控制标准》"
+    tags: ["高胆红素血症", "黄疸", "肝胆系统"]
+
+  # ----- 白细胞异常 -----
+
+  - id: "WBC-001"
+    name: "严重白细胞减少（WBC<2.0×10⁹/L）感染风险"
+    description: "WBC<2.0×10⁹/L提示严重免疫抑制，围术期感染风险极高"
+    category: "general"
+    applicable_surgery_types: []
+    severity: "critical"
+    urgency: ["all"]
+    conditions:
+      - type: "lab"
+        field: "WBC"
+        operator: "lt"
+        value: 2.0
+        unit: "×10⁹/L"
+        severity: "critical"
+    suggested_action: "请血液科会诊，评估骨髓抑制/免疫系统疾病；必要时使用升白细胞药物；严格无菌操作"
+    references: "《麻醉质量控制标准》"
+    tags: ["白细胞", "WBC", "感染风险", "免疫抑制"]
+
+  - id: "WBC-002"
+    name: "白细胞显著升高（WBC>15×10⁹/L）提示感染或炎症"
+    description: "WBC>15×10⁹/L提示可能存在感染或严重炎症，择期手术应评估"
+    category: "general"
+    applicable_surgery_types: []
+    severity: "warning"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "WBC"
+            operator: "gt"
+            value: 15
+            unit: "×10⁹/L"
+            severity: "warning"
+          - type: "lab"
+            field: "surgery_urgency"
+            operator: "eq"
+            value: "择期"
+            severity: "warning"
+    suggested_action: "先行感染灶排查，如存在感染应先抗感染治疗后再行择期手术"
+    references: "《麻醉质量控制标准》"
+    tags: ["白细胞", "WBC", "感染", "炎症"]
+
+  # ----- 综合风险评估 -----
+
+  - id: "COMP-001"
+    name: "多指标异常综合评估"
+    description: "同时存在多个检验指标异常时，围术期不良事件风险呈指数增加"
+    category: "general"
+    applicable_surgery_types: []
+    severity: "warning"
+    urgency: ["all"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "abnormal_count"
+            operator: "ge"
+            value: 3
+            severity: "warning"
+    suggested_action: "建议全面评估患者整体状况，请相关专科会诊，充分知情同意后谨慎手术"
+    references: "《麻醉质量控制标准》"
+    tags: ["综合评估", "多指标异常", "风险评估"]
+
+  - id: "COMP-002"
+    name: "高龄患者（>75岁）多系统疾病风险"
+    description: "年龄>75岁患者合并多种基础疾病时，围术期并发症风险显著增加"
+    category: "general"
+    applicable_surgery_types: []
+    severity: "warning"
+    urgency: ["择期"]
+    conditions:
+      - type: "composite"
+        logic: "AND"
+        conditions:
+          - type: "lab"
+            field: "age"
+            operator: "gt"
+            value: 75
+            severity: "warning"
+          - type: "lab"
+            field: "abnormal_count"
+            operator: "ge"
+            value: 2
+            severity: "warning"
+          - type: "lab"
+            field: "surgery_urgency"
+            operator: "eq"
+            value: "择期"
+            severity: "warning"
+    suggested_action: "建议完善心肺功能评估，请老年病科会诊，加强围术期监测"
+    references: "《麻醉质量控制标准》；老年患者麻醉指南"
+    tags: ["高龄", "老年患者", "多系统疾病"]

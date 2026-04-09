@@ -1,0 +1,160 @@
+# 字段映射表示例
+# 格式：alias,standard_name,description
+# alias: 原始字段名（来自 HIS/LIS 系统）
+# standard_name: 标准字段名
+# description: 字段描述（可选）
+
+# 患者信息字段
+patient_id,patient_id,患者唯一标识符
+住院号,patient_id,患者住院号
+门诊号,patient_id,患者门诊号
+患者ID,patient_id,患者ID
+
+name,name,患者姓名
+患者姓名,name,患者姓名
+patient_name,name,患者姓名（英文）
+
+age,age,患者年龄
+患者年龄,age,患者年龄
+
+gender,gender,患者性别
+患者性别,gender,患者性别
+sex,gender,性别（英文）
+
+surgery_type,surgery_type,拟施手术类型
+手术名称,surgery_type,拟施手术名称
+拟施手术,surgery_type,拟施手术
+
+anesthesia_type,anesthesia_type,麻醉方式
+麻醉方式,anesthesia_type,麻醉方式
+
+department,department,科室
+科室,department,科室
+
+# 血红蛋白/红细胞相关
+Hb,Hb,血红蛋白（g/dL）
+血红蛋白,Hb,血红蛋白
+HGB,Hb,血红蛋白（全大写）
+hemoglobin,Hb,血红蛋白（英文）
+
+Hct,Hct,红细胞压积
+红细胞压积,Hct,红细胞压积
+红细胞比容,Hct,红细胞比容
+HCT,Hct,红细胞压积（全大写）
+PCV,Hct,红细胞比容（旧称）
+
+# 白细胞
+WBC,WBC,白细胞计数（×10⁹/L）
+白细胞,WBC,白细胞计数
+白细胞计数,WBC,白细胞计数
+leukocyte,WBC,白细胞（英文）
+leukocyte_count,WBC,白细胞计数（英文）
+
+# 血小板
+PLT,PLT,血小板计数（×10⁹/L）
+血小板,PLT,血小板计数
+血小板计数,PLT,血小板计数
+thrombocyte,PLT,血小板（英文）
+PL,PLT,血小板缩写
+
+# 凝血功能
+PT,PT,凝血酶原时间（秒）
+凝血酶原时间,PT,凝血酶原时间
+prothrombin_time,PT,凝血酶原时间（英文）
+PT(s),PT,凝血酶原时间（秒）
+
+APTT,APTT,活化部分凝血活酶时间（秒）
+活化部分凝血活酶时间,APTT,活化部分凝血活酶时间
+aPTT,APTT,活化部分凝血活酶时间（小写）
+APTT(s),APTT,活化部分凝血活酶时间（秒）
+
+FBG,FBG,纤维蛋白原（g/L）
+纤维蛋白原,FBG,纤维蛋白原
+Fibrinogen,FBG,纤维蛋白原（英文）
+Fg,FBG,纤维蛋白原（缩写）
+
+# 肾功能
+Cr,Cr,血肌酐（μmol/L）
+肌酐,Cr,血肌酐
+creatinine,Cr,血肌酐（英文）
+血肌酐,Cr,血肌酐
+
+BUN,BUN,血尿素氮（mmol/L）
+尿素氮,BUN,血尿素氮
+urea_nitrogen,BUN,血尿素氮（英文）
+血尿素氮,BUN,血尿素氮
+
+# 血糖
+GLU,GLU,空腹血糖（mmol/L）
+血糖,GLU,空腹血糖
+glucose,GLU,空腹血糖（英文）
+GLU空腹,GLU,空腹血糖
+FPG,GLU,空腹血糖（全大写）
+空腹血糖,GLU,空腹血糖
+
+# 电解质
+K,K,血钾（mmol/L）
+K+,K,血钾（带离子符号）
+血钾,K,血钾
+钾,K,钾离子
+
+Na,Na,血钠（mmol/L）
+Na+,Na,血钠（带离子符号）
+血钠,Na,血钠
+钠,Na,钠离子
+
+Cl,Cl,血氯（mmol/L）
+Cl-,Cl,血氯（带离子符号）
+血氯,Cl,血氯
+氯,Cl,氯离子
+
+# 肝功能
+Alb,Alb,白蛋白（g/L）
+白蛋白,Alb,白蛋白
+albumin,Alb,白蛋白（英文）
+ALB,Alb,白蛋白（全大写）
+
+ALT,ALT,谷丙转氨酶（U/L）
+谷丙转氨酶,ALT,谷丙转氨酶
+丙氨酸氨基转移酶,ALT,丙氨酸氨基转移酶
+alanine_aminotransferase,ALT,谷丙转氨酶（英文）
+GPT,ALT,谷丙转氨酶（旧称）
+
+AST,AST,谷草转氨酶（U/L）
+谷草转氨酶,AST,谷草转氨酶
+天门冬氨酸氨基转移酶,AST,天门冬氨酸氨基转移酶
+aspartate_aminotransferase,AST,谷草转氨酶（英文）
+GOT,AST,谷草转氨酶（旧称）
+
+TBiL,TBiL,总胆红素（μmol/L）
+总胆红素,TBiL,总胆红素
+total_bilirubin,TBiL,总胆红素（英文）
+TBIL,TBiL,总胆红素（全大写）
+T-BIL,TBiL,总胆红素
+
+# 心电图/胸片
+心电图结论,ECG_conclusion,心电图结论
+ECG,ECG_conclusion,心电图结论
+ecg,ECG_conclusion,心电图结论（小写）
+心电图,ECG_conclusion,心电图结论
+
+胸片结论,Chest_Xray_conclusion,胸片结论
+胸片,Chest_Xray_conclusion,胸片结论
+Chest_Xray,Chest_Xray_conclusion,胸片结论
+chest_xray,Chest_Xray_conclusion,胸片结论（小写）
+胸部X线,Chest_Xray_conclusion,胸部X线检查结论
+胸部平片,Chest_Xray_conclusion,胸部平片结论
+CXR,Chest_Xray_conclusion,胸部X线（英文缩写）
+
+# 手术相关信息（用于规则判断）
+surgery_urgency,surgery_urgency,手术紧迫性（择期/限期/急诊）
+手术紧迫性,surgery_urgency,手术紧迫性
+urgency,surgery_urgency,紧迫性
+
+surgery_duration,surgery_duration,预计手术时长（分钟）
+手术时长,surgery_duration,预计手术时长
+手术时间,surgery_duration,预计手术时间
+
+ASA_class,ASA_class,ASA麻醉分级（I-VI）
+ASA分级,ASA_class,ASA麻醉分级
+麻醉分级,ASA_class,ASA麻醉分级

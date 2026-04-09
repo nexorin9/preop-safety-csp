@@ -1,0 +1,40 @@
+# Environment
+.env
+venv/
+.venv/
+
+# Build and distribution
+node_modules/
+target/
+dist/
+build/
+coverage/
+
+# Data and logs
+data/__pycache__/
+data/sample_reports/
+data/*.log
+logs/
+*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+
+# Testing
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.nox/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project specific (round metadata)
+score.json
